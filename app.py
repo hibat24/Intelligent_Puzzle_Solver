@@ -37,8 +37,8 @@ def render_header() -> None:
     st.markdown(
         """
         <div class="main-header">
-            <h1>🧠 Intelligent Puzzle Solver</h1>
-            <p>AI-Based Logical Games Resolution System — State-Space Search, Heuristics & Computational Sustainability</p>
+            <h1>🧠 Solveur intelligent de jeux de logique</h1>
+
         </div>
         """,
         unsafe_allow_html=True,
@@ -47,62 +47,59 @@ def render_header() -> None:
 
 def render_overview_page() -> None:
     """Render the Project Overview, Architecture, and AI Theory page."""
-    st.header("Project Overview & Search Algorithm Theory")
-    st.write(
-        "This system solves four classic logical domains (**8 Puzzle**, **15 Puzzle**, "
-        "**9×9 Sudoku**, and **Dynamic Maze**) using search algorithms implemented from scratch "
-        "in Python, while profiling execution time, memory allocation, CPU usage, and estimated "
-        "energy consumption."
+
+    st.markdown(
+        """
+        Cette application permet de résoudre différents jeux de logique
+        grâce à des algorithmes de recherche et d'intelligence artificielle.
+
+        Elle propose quatre jeux et permet d'évaluer les performances
+        ainsi que la consommation énergétique des algorithmes.
+        """
     )
 
+    st.divider()
+
+    st.subheader("Jeux et fonctionnalités")
+
     col1, col2 = st.columns(2)
+
     with col1:
-        st.subheader("Uninformed Search Strategies")
-        st.markdown(
-            """
-            * **Breadth-First Search (BFS):** Uses a FIFO queue (`collections.deque`) to expand states
-              level by level. Guaranteed to find the **shortest (optimal)** path when all actions have
-              equal unit cost, at the expense of $O(b^d)$ memory.
-            * **Depth-First Search (DFS):** Uses a LIFO stack to explore one branch deeply before
-              backtracking. Uses $O(b \\cdot m)$ memory along the active path, **does not guarantee
-              optimality**, and requires cycle detection plus depth/node limits on large puzzle spaces.
-            """
+        st.markdown("### 🧩 Taquin 8 et 15")
+        st.write(
+            "Résolution des jeux de taquin à l'aide de BFS et A*, "
+            "avec les heuristiques de Manhattan et Euclidienne."
+        )
+
+        st.markdown("### 🔢 Sudoku 9×9")
+        st.write(
+            "Résolution automatique des grilles de Sudoku "
+            "grâce à l'algorithme Backtracking."
         )
 
     with col2:
-        st.subheader("Informed Search (A*) & Heuristics")
-        st.latex(r"F(n) = G(n) + H(n)")
-        st.markdown(
-            """
-            * **$G(n)$:** Exact cost from the initial state to node $n$.
-            * **$H(n)$:** Heuristic estimate from node $n$ to the goal.
-            * **Admissibility & Consistency:** If $H(n) \\le h^*(n)$ (never overestimates) and
-              satisfies $H(n) \\le c(n, n') + H(n')$, A\\* is guaranteed optimal.
-            """
+        st.markdown("### 🗺️ Labyrinthe dynamique")
+        st.write(
+            "Génération de labyrinthes, recherche du chemin optimal "
+            "et gestion des obstacles dynamiques avec BFS et A*."
         )
 
-    st.subheader("Manhattan vs. Euclidean Distance Comparison")
-    h_rows = []
-    for name, info in HEURISTIC_NOTES.items():
-        h_rows.append(
-            {
-                "Heuristic": name,
-                "Admissible (4-dir / Sliding)": info["admissible"],
-                "Consistent": info["consistent"],
-                "Search Impact": info["comparison"],
-            }
+        st.markdown("### 📊 Performance et consommation énergétique")
+        st.write(
+            "Évaluation du temps d'exécution, de la mémoire, "
+            "des nœuds explorés et de la consommation énergétique estimée "
+            "avec CodeCarbon."
         )
-    st.dataframe(pd.DataFrame(h_rows), width="stretch", hide_index=True)
 
-    st.subheader("Modular System Architecture")
-    st.markdown(
-        """
-        * `algorithms/` — Pure Python `bfs.py`, `dfs.py`, `astar.py`, `heuristics.py`, and shared `base.py`
-        * `games/` — `puzzle.py` (8 & 15 Puzzle), `sudoku.py` (Backtracking & MRV), `maze.py` (Dynamic Maze)
-        * `evaluation/` — `metrics.py` (`perf_counter`, `tracemalloc`, `psutil`), `energy.py` (`CodeCarbon`), `benchmark.py`
-        * `utils/` — `validation.py` and `helpers.py`
-        * `ui/` & `app.py` — Custom CSS, interactive visualizers, and Performance Dashboard
-        """
+    st.divider()
+
+    st.subheader("Objectif du projet")
+
+    st.write(
+        "Comparer une recherche non informée (BFS) avec une recherche "
+        "informée (A*), en utilisant les heuristiques de Manhattan "
+        "et Euclidienne, puis analyser le compromis entre performance "
+        "et consommation énergétique."
     )
 
 
@@ -183,7 +180,7 @@ def render_sliding_puzzle_page(size: int, country_iso: str) -> None:
 
         st.subheader("2. Algorithm & Guardrails")
         alg_c1, alg_c2 = st.columns(2)
-        algorithm = alg_c1.selectbox("Search Algorithm", ["A*", "BFS", "DFS"], key=f"{prefix}_algo")
+        algorithm = alg_c1.selectbox("Search Algorithm",["A*", "BFS"],key=f"{prefix}_algo",)
         heuristic = alg_c2.selectbox(
             "Heuristic",
             ["Manhattan", "Euclidean"],
@@ -201,14 +198,13 @@ def render_sliding_puzzle_page(size: int, country_iso: str) -> None:
             step=10_000,
             key=f"{prefix}_maxnodes",
         )
-        max_depth = lim_c2.number_input(
-            "DFS Max Depth",
-            min_value=10,
-            max_value=100,
-            value=45 if size == 3 else 35,
-            step=5,
-            disabled=(algorithm != "DFS"),
-            key=f"{prefix}_maxdepth",
+        max_time = lim_c2.number_input(
+            "Max Execution Time (seconds)",
+            min_value=1.0,
+            max_value=60.0,
+            value=8.0,
+            step=1.0,
+            key=f"{prefix}_maxtime",
         )
 
         if st.button("🚀 Solve Puzzle", type="primary", key=f"{prefix}_solve"):
@@ -218,8 +214,7 @@ def render_sliding_puzzle_page(size: int, country_iso: str) -> None:
                     algorithm=algorithm,
                     heuristic=heuristic,
                     max_nodes=int(max_nodes),
-                    max_time=8.0,
-                    max_depth=int(max_depth),
+                    max_time=float(max_time),
                 ),
                 country_iso_code=country_iso,
             )
@@ -280,7 +275,7 @@ def render_sliding_puzzle_page(size: int, country_iso: str) -> None:
 
 def render_sudoku_page(country_iso: str) -> None:
     """Render the interactive 9x9 Sudoku Solver page."""
-    st.header("🔢 9×9 Sudoku Solver (Backtracking vs. MRV)")
+    st.header("🔢 9×9 Sudoku Solver (Backtracking)")
 
     if "sudoku_grid" not in st.session_state:
         st.session_state["sudoku_grid"] = SudokuGame.copy_grid(SUDOKU_PRESETS["Medium"])
@@ -332,16 +327,11 @@ def render_sudoku_page(country_iso: str) -> None:
         st.session_state["sudoku_grid"] = parsed_grid
         st.success(msg)
 
-        solver_mode = st.radio(
-            "Select Solver Strategy:",
-            ["Backtracking + MRV (Optimized)", "Standard Backtracking"],
-            horizontal=True,
-        )
-        use_mrv = "MRV" in solver_mode
+        st.info("Solver: Standard Backtracking")
 
         if st.button("🚀 Solve Sudoku", type="primary"):
             res, metrics, energy = measure_with_energy(
-                lambda: SudokuGame.solve(parsed_grid, use_mrv=use_mrv, record_steps=True),
+                lambda: SudokuGame.solve(parsed_grid, record_steps=True,),
                 country_iso_code=country_iso,
             )
             st.session_state["sudoku_run"] = (res, metrics, energy, parsed_grid)
@@ -433,7 +423,7 @@ def render_maze_page(country_iso: str) -> None:
             st.session_state.pop("maze_run", None)
 
         st.subheader("2. Algorithm Settings")
-        algorithm = st.selectbox("Search Algorithm", ["A*", "BFS", "DFS"], key="maze_algo")
+        algorithm = st.selectbox("Search Algorithm", ["A*", "BFS"], key="maze_algo")
         heuristic = st.selectbox(
             "Heuristic",
             ["Manhattan", "Euclidean"],
@@ -524,55 +514,82 @@ def render_maze_page(country_iso: str) -> None:
         )
 
 
+
+
 def render_performance_dashboard(country_iso: str) -> None:
-    """Render controlled benchmarks, comparison tables, charts, and ethical analysis."""
-    st.header("📊 Performance & Computational Energy Dashboard")
+    """Afficher une comparaison simple des performances et de l'énergie."""
+
+    st.title("Tableau de bord des performances")
+
     st.write(
-        "Run controlled experiments on **identical initial states** across all four games to "
-        "compare execution time, memory allocation (`tracemalloc`), explored nodes, CPU usage "
-        "(`psutil`), and estimated energy/carbon impact (`CodeCarbon`)."
+        "Comparer les algorithmes de résolution selon leur rapidité "
+        "et leur consommation énergétique."
     )
 
-    c1, c2, c3 = st.columns([1, 1, 1])
-    seed = c1.number_input("Reproducible Random Seed", min_value=1, max_value=9999, value=42)
-    include_15 = c2.checkbox("Include 15-Puzzle (4×4)", value=True)
-    if c3.button("🧪 Run Controlled Experiments", type="primary"):
-        with st.spinner("Running controlled benchmarks and CodeCarbon energy estimation..."):
+    st.divider()
+
+    include_15 = st.checkbox(
+        "Inclure le Taquin 15 (4×4)",
+        value=True,
+    )
+
+    if st.button("Lancer la comparaison", type="primary"):
+
+        with st.spinner("Exécution des expériences en cours..."):
+
             df = run_controlled_benchmarks(
                 country_iso_code=country_iso,
                 include_15_puzzle=include_15,
-                seed=int(seed),
+                seed=42,
             )
+
             st.session_state["benchmark_df"] = df
 
     df: pd.DataFrame | None = st.session_state.get("benchmark_df")
+
     if df is None:
-        st.info("Click **Run Controlled Experiments** to generate live experimental data on this machine.")
+        st.info("Lancez les expériences pour afficher les résultats.")
         return
 
-    st.subheader("1. Experimental Results Table (Actual Measurements)")
-    st.dataframe(df, width="stretch", hide_index=True)
+    st.divider()
 
-    st.subheader("2. Visual Comparison by Benchmark Group")
-    groups = df["Comparison"].unique().tolist()
-    selected_group = st.selectbox("Select benchmark comparison to plot:", groups)
-    fig = render_benchmark_charts(df, selected_group)
-    st.pyplot(fig)
-    plt.close(fig)
+    st.subheader("Résultats des expériences")
 
-    st.subheader("3. Ethical & Computational Sustainability Analysis")
-    st.markdown(
-        """
-        * **Estimated vs. Directly Measured Energy:** CodeCarbon operates here in **software estimation mode**
-          (`OfflineEmissionsTracker` using hardware TDP/CPU/RAM power models and regional grid carbon
-          intensity), rather than a physical inline hardware wattmeter.
-        * **Algorithmic Efficiency = Energy Efficiency:** Informed search (A\\* with Manhattan heuristic)
-          and constraint propagation (Sudoku MRV) drastically reduce explored states compared to
-          uninformed BFS/DFS or naive Backtracking—saving both wall-clock time and CPU energy.
-        * **Optimality vs. Resource Trade-off:** On the 15-Puzzle, uninformed BFS hits memory limits
-          quickly due to exponential frontier growth, whereas A\\* with an admissible heuristic
-          preserves optimality while staying within tight memory and energy budgets.
-        """
+    # Keep only the most important comparison criteria
+    display_df = df[
+        [
+            "Game",
+            "Algorithm",
+            "Heuristic",
+            "Solved",
+            "Solution Cost / Steps",
+            "Explored Nodes",
+            "Time (ms)",
+            "Est. Energy (mWh)",
+            "Est. CO2 (mg)",
+        ]
+    ].rename(
+        columns={
+            "Game": "Jeu",
+            "Algorithm": "Algorithme",
+            "Heuristic": "Heuristique",
+            "Solved": "Résolu",
+            "Solution Cost / Steps": "Coût / Étapes",
+            "Explored Nodes": "Nœuds explorés",
+            "Time (ms)": "Temps (ms)",
+            "Est. Energy (mWh)": "Énergie estimée (mWh)",
+            "Est. CO2 (mg)": "CO₂ estimé (mg)",
+        }
+    )
+    st.dataframe(
+        display_df,
+        width="stretch",
+        hide_index=True,
+    )
+    st.caption(
+        "Les consommations énergétiques et les émissions de CO₂ "
+        "sont des estimations réalisées par CodeCarbon, avec les "
+        "données du réseau électrique marocain."
     )
 
 
@@ -594,12 +611,7 @@ def main() -> None:
             ],
         )
         st.divider()
-        country_iso = st.selectbox(
-            "CodeCarbon Grid Region (ISO)",
-            ["FRA", "USA", "DEU", "GBR", "MAR", "CAN", "JPN"],
-            index=0,
-            help="Regional electricity carbon intensity used for CodeCarbon CO2eq estimates.",
-        )
+        country_iso = "MAR",
 
     if page == "Overview & Theory":
         render_overview_page()

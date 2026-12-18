@@ -6,7 +6,6 @@ from typing import Iterable
 from algorithms.astar import astar_search
 from algorithms.base import SearchResult
 from algorithms.bfs import breadth_first_search
-from algorithms.dfs import depth_first_search
 from algorithms.heuristics import (
     puzzle_euclidean_distance,
     puzzle_manhattan_distance,
@@ -136,20 +135,17 @@ class SlidingPuzzle:
             candidate = tuple(tiles)
             if candidate != self.goal_state and self.is_solvable(candidate):
                 return candidate
+    def default_limits(self, algorithm: str) -> tuple[int, float]:
+        """Return safe node and time limits for each puzzle size."""
 
-    def default_limits(self, algorithm: str) -> tuple[int, float, int | None]:
-        """Return safe node, time (seconds), and DFS depth limits per puzzle size."""
         if self.size == 3:
-            if algorithm == "DFS":
-                return 100_000, 5.0, 50
-            return 200_000, 10.0, None
-        # 15-Puzzle (16! / 2 ~ 10.46 trillion states): strict memory/time guardrails
-        if algorithm == "DFS":
-            return 100_000, 5.0, 40
-        if algorithm == "BFS":
-            return 120_000, 8.0, None
-        return 150_000, 10.0, None
+            return 200_000, 10.0
 
+        # 15-Puzzle needs stricter resource limits
+        if algorithm == "BFS":
+            return 120_000, 8.0
+
+        return 150_000, 10.0
     def solve(
         self,
         initial_state: PuzzleState,
@@ -157,22 +153,37 @@ class SlidingPuzzle:
         heuristic: str = "Manhattan",
         max_nodes: int | None = None,
         max_time: float | None = None,
-        max_depth: int | None = None,
         record_explored: bool = False,
     ) -> SearchResult:
-        """Solve the sliding puzzle using BFS, DFS, or A* (with Manhattan or Euclidean)."""
+        """Solve the sliding puzzle using BFS or A*."""
+
+        # Validate initial state
         valid, _ = self.validate_state(initial_state)
+
         if not valid:
-            return SearchResult(found=False, terminated_reason="invalid_state")
+            return SearchResult(
+                found=False,
+                terminated_reason="invalid_state"
+            )
 
+        # Check solvability
         if not self.is_solvable(initial_state):
-            return SearchResult(found=False, terminated_reason="unsolvable")
+            return SearchResult(
+                found=False,
+                terminated_reason="unsolvable"
+            )
 
-        default_nodes, default_time, default_depth = self.default_limits(algorithm)
+        # Accept only BFS and A*
+        if algorithm not in ("BFS", "A*"):
+            raise ValueError(f"Unsupported algorithm: {algorithm}")
+
+        # Apply default limits
+        default_nodes, default_time = self.default_limits(algorithm)
+
         node_limit = default_nodes if max_nodes is None else max_nodes
         time_limit = default_time if max_time is None else max_time
-        depth_limit = default_depth if max_depth is None else max_depth
 
+        # BFS: Uninformed Search
         if algorithm == "BFS":
             return breadth_first_search(
                 initial_state=initial_state,
@@ -183,23 +194,16 @@ class SlidingPuzzle:
                 record_explored=record_explored,
             )
 
-        if algorithm == "DFS":
-            return depth_first_search(
-                initial_state=initial_state,
-                is_goal=self.is_goal,
-                get_neighbors=self.get_neighbors,
-                max_depth=depth_limit,
-                max_nodes=node_limit,
-                max_time=time_limit,
-                record_explored=record_explored,
-            )
-
+        # A*: Informed Search
         if algorithm == "A*":
-            heuristic_fn = (
-                self.manhattan_heuristic
-                if heuristic == "Manhattan"
-                else self.euclidean_heuristic
-            )
+
+            if heuristic == "Manhattan":
+                heuristic_fn = self.manhattan_heuristic
+            elif heuristic == "Euclidean":
+                heuristic_fn = self.euclidean_heuristic
+            else:
+                raise ValueError(f"Unsupported heuristic: {heuristic}")
+
             return astar_search(
                 initial_state=initial_state,
                 is_goal=self.is_goal,

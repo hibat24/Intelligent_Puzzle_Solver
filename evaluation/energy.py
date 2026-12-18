@@ -24,7 +24,7 @@ class EnergyReport:
 def measure_with_energy(
     fn: Callable[..., Any],
     *args: Any,
-    country_iso_code: str = "FRA",
+    country_iso_code: str = "MAR",
     **kwargs: Any,
 ) -> tuple[Any, ExecutionMetrics, EnergyReport]:
     """Run fn while measuring computational metrics and CodeCarbon estimated energy/CO2."""

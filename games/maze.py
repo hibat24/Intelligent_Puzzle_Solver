@@ -6,7 +6,6 @@ from typing import Iterable
 from algorithms.astar import astar_search
 from algorithms.base import SearchResult
 from algorithms.bfs import breadth_first_search
-from algorithms.dfs import depth_first_search
 from algorithms.heuristics import euclidean_distance, manhattan_distance
 
 
@@ -26,7 +25,7 @@ MAZE_MOVES: dict[str, Coord] = {
 
 
 class MazeGame:
-    """2D Grid Maze supporting BFS, DFS, A*, and dynamic obstacle updates."""
+    """2D Grid Maze supporting BFS, A*, and dynamic obstacle updates."""
 
     def __init__(
         self,
@@ -81,7 +80,7 @@ class MazeGame:
             else:
                 stack.pop()
 
-        # Carve extra openings so multiple routes exist (demonstrates BFS/A* optimality vs DFS)
+        # Carve extra openings to allow comparison between BFS and A*
         if extra_openings > 0:
             interior_walls = [
                 (r, c)
@@ -157,23 +156,13 @@ class MazeGame:
         max_nodes: int | None = None,
         max_time: float | None = None,
     ) -> SearchResult:
-        """Find a path from start (or start_override) to goal using BFS, DFS, or A*."""
+        """Find a path from start (or start_override) to goal using BFS or A*."""
         origin = start_override if start_override is not None else self.start
         if not self.is_walkable(origin) or not self.is_walkable(self.goal):
             return SearchResult(found=False, terminated_reason="blocked_endpoint")
 
         if algorithm == "BFS":
             return breadth_first_search(
-                initial_state=origin,
-                is_goal=self.is_goal,
-                get_neighbors=self.get_neighbors,
-                max_nodes=max_nodes,
-                max_time=max_time,
-                record_explored=True,
-            )
-
-        if algorithm == "DFS":
-            return depth_first_search(
                 initial_state=origin,
                 is_goal=self.is_goal,
                 get_neighbors=self.get_neighbors,

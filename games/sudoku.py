@@ -1,4 +1,4 @@
-"""9x9 Sudoku domain with validation, Backtracking, and MRV optimization."""
+"""9x9 Sudoku domain with validation and Backtracking."""
 
 from dataclasses import dataclass, field
 import random
@@ -48,7 +48,7 @@ SUDOKU_PRESETS: dict[str, SudokuGrid] = {
 
 @dataclass
 class SudokuResult:
-    """Result returned by Sudoku Backtracking and Backtracking+MRV solvers."""
+    """Result returned by the Sudoku Backtracking solver."""
 
     solved: bool
     solution: SudokuGrid | None = None
@@ -60,7 +60,7 @@ class SudokuResult:
 
 
 class SudokuGame:
-    """Standard 9x9 Sudoku solver with constraint validation and MRV heuristic."""
+    """Standard 9x9 Sudoku solver using Backtracking."""
 
     SIZE = 9
     BOX = 3
@@ -166,73 +166,87 @@ class SudokuGame:
 
         return board
 
+
     @classmethod
     def solve(
         cls,
         grid: SudokuGrid,
-        use_mrv: bool = False,
         record_steps: bool = True,
         max_recorded_steps: int = 5000,
     ) -> SudokuResult:
-        """Solve a 9x9 Sudoku using plain Backtracking or Backtracking with MRV."""
+        """Solve a 9x9 Sudoku using standard Backtracking."""
+
+        # Validate the input grid
         valid, message = cls.is_valid_grid(grid)
+
         if not valid:
             return SudokuResult(solved=False, error=message)
 
         board = cls.copy_grid(grid)
         steps: list[SudokuStep] = []
-        stats = {"explored": 0, "generated": 0, "backtracks": 0}
 
+        stats = {
+            "explored": 0,
+            "generated": 0,
+            "backtracks": 0,
+        }
+
+        # Find the first empty cell (row by row)
         def find_next_cell() -> tuple[int, int, list[int]] | None:
-            if not use_mrv:
-                for r in range(cls.SIZE):
-                    for c in range(cls.SIZE):
-                        if board[r][c] == 0:
-                            candidates = cls.get_candidates(board, r, c)
-                            stats["generated"] += len(candidates)
-                            return r, c, candidates
-                return None
 
-            best_cell: tuple[int, int, list[int]] | None = None
-            best_len = 10
-            for r in range(cls.SIZE):
-                for c in range(cls.SIZE):
-                    if board[r][c] == 0:
-                        candidates = cls.get_candidates(board, r, c)
+            for row in range(cls.SIZE):
+                for col in range(cls.SIZE):
+
+                    if board[row][col] == 0:
+                        candidates = cls.get_candidates(
+                            board, row, col
+                        )
+
                         stats["generated"] += len(candidates)
-                        if len(candidates) < best_len:
-                            best_len = len(candidates)
-                            best_cell = (r, c, candidates)
-                            if best_len <= 1:
-                                return best_cell
-            return best_cell
 
+                        return row, col, candidates
+
+            return None
+
+        # Recursive Backtracking
         def backtrack() -> bool:
+
             stats["explored"] += 1
+
             selection = find_next_cell()
+
+            # No empty cell means the Sudoku is solved
             if selection is None:
                 return True
 
             row, col, candidates = selection
+
+            # No valid candidate: backtrack
             if not candidates:
                 return False
 
             for value in candidates:
+
                 board[row][col] = value
+
                 if record_steps and len(steps) < max_recorded_steps:
                     steps.append((row, col, value, "assign"))
 
                 if backtrack():
                     return True
 
+                # Undo the assignment
                 board[row][col] = 0
+
                 stats["backtracks"] += 1
+
                 if record_steps and len(steps) < max_recorded_steps:
                     steps.append((row, col, 0, "backtrack"))
 
             return False
 
         solved = backtrack()
+
         if not solved:
             return SudokuResult(
                 solved=False,
